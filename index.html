@@ -1,0 +1,3389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adaptive Behavior Assessment System Third Edition</title>
+
+<style>
+  :root{
+    --bg:#f5f7fb;
+    --bg-soft:#eef2f7;
+    --card:#ffffff;
+    --line:#e5e7eb;
+    --line-2:#d1d5db;
+    --text:#111827;
+    --muted:#6b7280;
+    --pri:#16a34a;
+    --pri-dark:#15803d;
+    --err:#dc2626;
+    --warn:#d97706;
+    --ok:#059669;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html, body {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  body{
+    margin:0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(180deg, #f8fafc, #eef2f7);
+    color: var(--text);
+    min-height: 100dvh;
+    display:flex;
+    align-items:flex-start; /* melhor para formulários longos */
+    justify-content:center;
+    padding:16px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:860px;
+  }
+
+  .card{
+    background: var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  h1{
+    margin:0 0 8px;
+    font-size: clamp(20px, 3vw, 26px);
+    line-height:1.2;
+    color: var(--text);
+  }
+
+  .muted{
+    color:var(--muted);
+    font-size:14px;
+    margin-bottom:16px;
+    line-height:1.4;
+  }
+
+  .status{
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+    margin-bottom:16px;
+    background:#fff;
+    font-size:14px;
+    line-height:1.4;
+    word-break: break-word;
+  }
+
+  .status.loading{
+    border-color:#cbd5e1;
+    background:#f8fafc;
+    color:#334155;
+  }
+  .status.ok{
+    border-color:rgba(5,150,105,.25);
+    background:#ecfdf5;
+    color:#065f46;
+  }
+  .status.err{
+    border-color:rgba(220,38,38,.22);
+    background:#fef2f2;
+    color:#991b1b;
+  }
+  .status.warn{
+    border-color:rgba(217,119,6,.25);
+    background:#fffbeb;
+    color:#92400e;
+  }
+
+  .hidden{ display:none !important; }
+
+  #metaInfo{
+    margin-bottom:12px;
+  }
+
+  .pill{
+    display:inline-block;
+    padding:5px 10px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:#f9fafb;
+    color:#374151;
+    font-size:12px;
+    margin-right:6px;
+    margin-bottom:6px;
+    word-break: break-word;
+  }
+
+  form{
+    display:grid;
+    gap:14px;
+    margin-top:8px;
+  }
+
+  /* === ERRO / OBRIGATÓRIAS SEM RESPOSTA === */
+.row.invalid{
+  border-color: rgba(220,38,38,.65) !important;
+  background:#fef2f2;
+}
+
+.row.invalid .field-label{
+  color: var(--err);
+}
+
+.row.invalid .choice-item{
+  border-color: rgba(220,38,38,.35);
+  background:#fff5f5;
+}
+
+.row.invalid .field-control,
+.row.invalid input:not([type="radio"]):not([type="checkbox"]),
+.row.invalid textarea,
+.row.invalid select{
+  border-color: rgba(220,38,38,.65);
+  box-shadow: 0 0 0 3px rgba(220,38,38,.10);
+}
+
+/* ajuda o scroll a “encaixar” melhor */
+.row{ scroll-margin-top: 16px; }
+
+  .row{
+    display:grid;
+    gap:8px;
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+  }
+
+  .field-label{
+    font-size:14px;
+    color:var(--text);
+    line-height:1.45;
+    font-weight:600;
+  }
+
+  /* Importante: NÃO estilizar todo input (senão quebra radio/checkbox) */
+  .field-control,
+  input:not([type="radio"]):not([type="checkbox"]),
+  textarea,
+  select{
+    width:100%;
+    background:#fff;
+    border:1px solid var(--line-2);
+    color:var(--text);
+    border-radius:10px;
+    padding:10px 12px;
+    font-size:16px; /* evita zoom no iPhone */
+    outline:none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+
+  .field-control:focus,
+  input:not([type="radio"]):not([type="checkbox"]):focus,
+  textarea:focus,
+  select:focus{
+    border-color:#93c5fd;
+    box-shadow:0 0 0 3px rgba(59,130,246,.14);
+  }
+
+  textarea{
+    min-height:100px;
+    resize:vertical;
+  }
+
+.choice-group{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap:8px;
+  margin-top:4px;
+}
+
+  .choice-item{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px 12px;
+  background:#f9fafb;
+  cursor:pointer;
+  line-height:1.35;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+  .choice-item:hover{
+    background:#f3f4f6;
+    border-color:#cbd5e1;
+  }
+
+  .choice-item input[type="radio"],
+  .choice-item input[type="checkbox"]{
+    width:18px;
+    height:18px;
+    margin:1px 0 0 0;
+    flex:0 0 18px;
+    accent-color: var(--pri);
+  }
+
+  .choice-text{
+    font-size:14px;
+    color:#111827;
+    line-height:1.35;
+  }
+
+  button{
+    margin-top:6px;
+    border:none;
+    border-radius:10px;
+    padding:12px 14px;
+    font-weight:700;
+    font-size:16px;
+    cursor:pointer;
+    background:var(--pri);
+    color:#ffffff;
+    transition:.2s ease;
+    width:100%;
+  }
+
+  button:hover{ background:var(--pri-dark); }
+  button:disabled{
+    opacity:.6;
+    cursor:not-allowed;
+  }
+
+  .small{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:10px;
+    line-height:1.4;
+  }
+
+  /* Responsividade */
+  @media (max-width: 768px){
+    body{
+      padding:10px;
+    }
+
+    .card{
+      border-radius:12px;
+      padding:14px;
+    }
+
+    .row{
+      padding:10px;
+      border-radius:10px;
+    }
+
+    .field-label{
+      font-size:13px;
+      line-height:1.4;
+    }
+
+    .choice-item{
+      padding:10px;
+      gap:8px;
+    }
+
+    .choice-text{
+      font-size:13px;
+    }
+
+    .muted, .status{
+      font-size:13px;
+    }
+  }
+</style>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Adaptive Behavior Assessment System Third Edition</h1>
+  
+
+      <div id="statusBox" class="status loading">Validando acesso...</div>
+
+      <div id="metaInfo" class="hidden"></div>
+
+      <div id="formWrap" class="hidden">
+        <!-- FORMULÁRIO (exemplo) -->
+       <form id="testForm"></form>
+
+       
+      </div>
+    </div>
+  </div>
+
+  <script>
+    
+    const SUPABASE_URL = "https://ydypdeafbcdcamwigjuq.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_lg9teAniku65cd2dnZJvIQ_Zii0XneZ";
+
+    const TEST_CODE_FIXO = "ABA3_V2";
+
+    
+
+    
+   const AREA_PACIENTE_URL = "https://integradaneuropsicologia.github.io/area-do-paciente-v2/";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const FREQ5   = [ 
+  "Não realiza / não é capaz",
+  "Nunca ou quase nunca quando necessário",
+  "Às vezes quando necessário",
+  "Sempre ou quase sempre quando necessário",
+  "Não se aplica"
+  ];
+
+    const SEVER4  = ["Não","Leve","Moderada","Grave", "Não se aplica"];
+    const YESNO   = ["Sim","Não", "Não se aplica"];
+    const YNP     = ["Sim","Não","Não sei", "Não se aplica"];
+
+/**************************************************************
+ * PONTUAÇÃO DAS ESCALAS
+ * (null = não entra na soma)
+ **************************************************************/
+const SCALE_SCORE_MAPS = {
+
+  FREQ5: {
+
+  "Não realiza / não é capaz":0,
+  "Nunca ou quase nunca quando necessário":1,
+  "Às vezes quando necessário":2,
+  "Sempre ou quase sempre quando necessário":3,
+  "Não se aplica":0 
+
+  },
+
+  SEVER4: {
+    "Não": 0,
+    "Leve": 1,
+    "Moderada": 2,
+    "Grave": 3,
+    "Não se aplica": null
+  },
+  YESNO: {
+    "Não": 0,
+    "Sim": 1,
+    "Não se aplica": null
+  },
+  YNP: {
+    "Não": 0,
+    "Sim": 1,
+    "Não sei": null,
+    "Não se aplica": null
+  }
+};
+
+    /**************************************************************
+ * CONFIGURAÇÃO DAS PERGUNTAS (DINÂMICO)
+ **************************************************************/
+const FORM_QUESTIONS = [
+ 
+    {
+      name: "COM_1",
+      type: "radio",
+      text: "Menciona corretamente o nome de pessoas conhecidas ao falar sobre elas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_2",
+      type: "radio",
+      text: "Cumprimenta e se despede de forma adequada nas interações do dia a dia.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_3",
+      type: "radio",
+      text: "Atende chamadas telefônicas ou de vídeo com postura apropriada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_4",
+      type: "radio",
+      text: "Formula frases completas para expressar ideias básicas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_5",
+      type: "radio",
+      text: "Nomeia com facilidade vários objetos ou itens comuns do cotidiano.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_6",
+      type: "radio",
+      text: "Informa corretamente dados básicos de localização onde mora.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_7",
+      type: "radio",
+      text: "Consegue explicar verbalmente uma tarefa com mais de uma etapa para outra pessoa.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_8",
+      type: "radio",
+      text: "Fala de forma compreensível, objetiva e suficientemente clara.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_9",
+      type: "radio",
+      text: "Informa corretamente seus próprios dados de contato quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_10",
+      type: "radio",
+      text: "Responde a perguntas simples usando gestos ou palavras de forma adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_11",
+      type: "radio",
+      text: "Mantém contato visual ou demonstra atenção enquanto outra pessoa fala.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_12",
+      type: "radio",
+      text: "Usa formas verbais adequadas para falar de passado, presente e futuro.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_13",
+      type: "radio",
+      text: "Usa expressões faciais ou gestos para mostrar que está acompanhando a conversa.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_14",
+      type: "radio",
+      text: "Conta a outras pessoas o que gosta de fazer ou quais são seus interesses.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_15",
+      type: "radio",
+      text: "Escuta outra pessoa por alguns minutos sem se dispersar totalmente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_16",
+      type: "radio",
+      text: "Comenta assuntos atuais ou acontecimentos recentes de forma pertinente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_17",
+      type: "radio",
+      text: "Inicia conversa sobre temas que também interessam ao interlocutor.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_18",
+      type: "radio",
+      text: "Responde a perguntas que exigem reflexão, justificativa ou opinião pessoal.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_19",
+      type: "radio",
+      text: "Percebe quando uma informação parece duvidosa, exagerada ou inconsistente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_20",
+      type: "radio",
+      text: "Reconta uma história, situação ou piada preservando as ideias principais.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_21",
+      type: "radio",
+      text: "Sustenta uma conversa mais longa sobre um tema que exige raciocínio ou contextualização.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_22",
+      type: "radio",
+      text: "Aguarda a vez de falar sem interromper de forma excessiva.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_23",
+      type: "radio",
+      text: "Participa de diálogos mantendo um equilíbrio razoável entre falar e ouvir.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_24",
+      type: "radio",
+      text: "Consegue falar de planos realistas para estudo, trabalho ou futuro pessoal.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "COM_25",
+      type: "radio",
+      text: "Explica para outra pessoa o significado geral de um texto formal ou instrução importante.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+ 
+    {
+      name: "UCO_1",
+      type: "radio",
+      text: "Localiza sanitários ou serviços básicos em locais públicos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_2",
+      type: "radio",
+      text: "Encontra setores específicos em lojas, repartições ou estabelecimentos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_3",
+      type: "radio",
+      text: "Observa o ambiente com cuidado antes de atravessar ruas, entradas ou estacionamentos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_4",
+      type: "radio",
+      text: "Faz seu próprio pedido quando está em restaurante, lanchonete ou serviço semelhante.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_5",
+      type: "radio",
+      text: "Leva consigo documento ou meio de identificação quando sai sozinho.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_6",
+      type: "radio",
+      text: "Desloca-se pela comunidade com relativa autonomia usando meios adequados.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_7",
+      type: "radio",
+      text: "Leva forma de pagamento suficiente para pequenas compras do cotidiano.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_8",
+      type: "radio",
+      text: "Consegue informar o trajeto geral ou a região para onde está indo.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_9",
+      type: "radio",
+      text: "Percebe quando um produto parece inadequado, defeituoso ou caro demais.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_10",
+      type: "radio",
+      text: "Solicita ajuda a funcionários quando não encontra algo ou não entende um serviço.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_11",
+      type: "radio",
+      text: "Informa corretamente horários básicos de funcionamento de estabelecimentos que frequenta.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_12",
+      type: "radio",
+      text: "Segue orientações para chegar a lugares próximos sem se perder com facilidade.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_13",
+      type: "radio",
+      text: "Usa cartão ou outro meio eletrônico para pagar compras quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_14",
+      type: "radio",
+      text: "Agenda compromissos por telefone, aplicativo ou internet.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_15",
+      type: "radio",
+      text: "Usa mapa, GPS ou aplicativo para localizar o caminho até um destino.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_16",
+      type: "radio",
+      text: "Retira dinheiro ou realiza operação simples em caixa eletrônico ou terminal semelhante.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_17",
+      type: "radio",
+      text: "Pensa antes de comprar, avaliando utilidade e custo do item.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_18",
+      type: "radio",
+      text: "Aciona serviço de manutenção ou assistência quando surge necessidade prática.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_19",
+      type: "radio",
+      text: "Acompanha responsabilidades financeiras básicas ligadas à vida comunitária.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_20",
+      type: "radio",
+      text: "Pede opinião a outras pessoas antes de fazer compras ou escolhas relevantes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_21",
+      type: "radio",
+      text: "Usa recursos públicos ou digitais para buscar informação útil à vida diária.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_22",
+      type: "radio",
+      text: "Consegue fazer pequenas compras ou resolver demandas simples para outra pessoa.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_23",
+      type: "radio",
+      text: "Pesquisa informações antes de aquisições de maior valor ou impacto.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "UCO_24",
+      type: "radio",
+      text: "Desloca-se sozinho para locais próximos de casa ou do trabalho quando apropriado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+ 
+    {
+      name: "FAC_1",
+      type: "radio",
+      text: "Escreve seu nome completo de forma legível.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_2",
+      type: "radio",
+      text: "Recita corretamente a sequência dos dias da semana.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_3",
+      type: "radio",
+      text: "Reconhece seu próprio nome quando está escrito.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_4",
+      type: "radio",
+      text: "Registra por escrito informações básicas sobre onde mora.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_5",
+      type: "radio",
+      text: "Lê opções simples de cardápio, listas ou painéis de escolha.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_6",
+      type: "radio",
+      text: "Calcula ou entrega valor suficiente para pagar pequenas compras.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_7",
+      type: "radio",
+      text: "Lê e obedece avisos e placas comuns do cotidiano.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_8",
+      type: "radio",
+      text: "Busca números de contato ou informações semelhantes em meios impressos ou digitais.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_9",
+      type: "radio",
+      text: "Identifica datas relevantes em calendário ou agenda.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_10",
+      type: "radio",
+      text: "Usa balança ou medida simples para pesar algo corretamente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_11",
+      type: "radio",
+      text: "Localiza contatos de serviços ou empresas quando precisa deles.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_12",
+      type: "radio",
+      text: "Lê e segue sua rotina diária de estudo, trabalho ou compromissos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_13",
+      type: "radio",
+      text: "Anota datas, horários e prazos importantes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_14",
+      type: "radio",
+      text: "Compreende e utiliza medidas simples de comprimento ou altura.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_15",
+      type: "radio",
+      text: "Escreve e envia recados, e-mails ou mensagens com finalidade prática.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_16",
+      type: "radio",
+      text: "Confere se recebeu troco ou valor correto após uma compra.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_17",
+      type: "radio",
+      text: "Usa lembretes, listas ou anotações para não esquecer tarefas importantes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_18",
+      type: "radio",
+      text: "Preenche formulários simples relacionados a trabalho ou cadastro.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_19",
+      type: "radio",
+      text: "Preenche documentos básicos solicitados por serviços ou instituições.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_20",
+      type: "radio",
+      text: "Confere valores e cobranças antes de efetuar pagamento.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_21",
+      type: "radio",
+      text: "Lê documentos importantes para entender suas informações centrais.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_22",
+      type: "radio",
+      text: "Organiza um orçamento simples que contemple gastos regulares.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_23",
+      type: "radio",
+      text: "Lê rótulos e instruções antes de usar ou comprar produtos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "FAC_24",
+      type: "radio",
+      text: "Verifica periodicamente extratos, contas ou relatórios financeiros básicos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+    {
+      name: "VCA_1",
+      type: "radio",
+      text: "Usa o micro-ondas ou equipamento semelhante com segurança básica.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_2",
+      type: "radio",
+      text: "Maneja pequenos eletrodomésticos do dia a dia adequadamente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_3",
+      type: "radio",
+      text: "Prepara refeições frias ou simples sem precisar de ajuda constante.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_4",
+      type: "radio",
+      text: "Prepara alimentos simples no fogão ou em outro equipamento de cozinha.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_5",
+      type: "radio",
+      text: "Limpa sujeiras ou derramamentos logo após perceber o problema.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_6",
+      type: "radio",
+      text: "Cuida adequadamente de objetos que pertencem a outras pessoas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_7",
+      type: "radio",
+      text: "Usa secadora, varal ou outro recurso para secar roupas de forma adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_8",
+      type: "radio",
+      text: "Lava roupa usando máquina ou outro procedimento doméstico adequado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_9",
+      type: "radio",
+      text: "Lava a louça ou organiza a limpeza após refeições.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_10",
+      type: "radio",
+      text: "Coloca roupas usadas ou sujas em local apropriado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_11",
+      type: "radio",
+      text: "Dobra ou organiza roupas limpas após a lavagem.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_12",
+      type: "radio",
+      text: "Participa de tarefas maiores de limpeza quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_13",
+      type: "radio",
+      text: "Mantém-se em tarefa doméstica mesmo quando há barulho ou movimento ao redor.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_14",
+      type: "radio",
+      text: "Leva o lixo para descarte quando percebe que já está cheio.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_15",
+      type: "radio",
+      text: "Organiza a mesa ou o espaço de refeição depois de usar.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_16",
+      type: "radio",
+      text: "Guarda os objetos nos locais corretos depois de utilizá-los.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_17",
+      type: "radio",
+      text: "Mantém quarto, casa ou espaço de moradia com limpeza regular.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_18",
+      type: "radio",
+      text: "Limpa banheiro ou área semelhante com produtos apropriados.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_19",
+      type: "radio",
+      text: "Arruma a cama ou o local de dormir com regularidade.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_20",
+      type: "radio",
+      text: "Paga contas domésticas no prazo quando essa responsabilidade é sua.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_21",
+      type: "radio",
+      text: "Remove poeira e faz limpeza de móveis até que fiquem adequados para uso.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_22",
+      type: "radio",
+      text: "Acompanha necessidades básicas de manutenção de casa ou veículo.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_23",
+      type: "radio",
+      text: "Providencia proteção básica para bens, moradia ou veículo quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "VCA_24",
+      type: "radio",
+      text: "Resolve pequenos problemas domésticos práticos ou aciona ajuda adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+    {
+      name: "SSE_1",
+      type: "radio",
+      text: "Usa tomadas, fios e aparelhos elétricos com cuidado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_2",
+      type: "radio",
+      text: "Demonstra prudência diante de objetos quentes, cortantes ou perigosos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_3",
+      type: "radio",
+      text: "Transporta objetos frágeis com atenção para não quebrá-los nem se machucar.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_4",
+      type: "radio",
+      text: "Age com cautela em ambientes de circulação pública ou de trabalho.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_5",
+      type: "radio",
+      text: "Usa cinto de segurança ou outra proteção necessária durante deslocamentos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_6",
+      type: "radio",
+      text: "Cuida de pequenos machucados com medidas básicas de higiene e proteção.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_7",
+      type: "radio",
+      text: "Toma medicação líquida ou simples de forma correta quando precisa.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_8",
+      type: "radio",
+      text: "Manuseia tesouras ou objetos semelhantes com segurança.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_9",
+      type: "radio",
+      text: "Segue regras básicas de segurança dentro de casa.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_10",
+      type: "radio",
+      text: "Usa ferramentas ou equipamentos com cautela suficiente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_11",
+      type: "radio",
+      text: "Recusa convites, favores ou abordagens inadequadas de desconhecidos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_12",
+      type: "radio",
+      text: "Aceita orientações ou pedidos apenas de pessoas confiáveis em contextos apropriados.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_13",
+      type: "radio",
+      text: "Evita relações ou situações em que possa ser explorado financeiramente, afetivamente ou sexualmente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_14",
+      type: "radio",
+      text: "Toma medicação prescrita nos horários corretos sem supervisão constante.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_15",
+      type: "radio",
+      text: "Procura recursos básicos para aliviar sintomas simples quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_16",
+      type: "radio",
+      text: "Confere informações essenciais antes de usar medicamentos ou produtos de saúde.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_17",
+      type: "radio",
+      text: "Verifica temperatura corporal ou outro sinal físico simples quando não está bem.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_18",
+      type: "radio",
+      text: "Descarta alimentos estragados ou vencidos ao identificá-los.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_19",
+      type: "radio",
+      text: "Agenda e comparece a consultas ou check-ups de rotina quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "SSE_20",
+      type: "radio",
+      text: "Organiza sua alimentação buscando equilíbrio mínimo e cuidado com a saúde.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+    {
+      name: "LAZ_1",
+      type: "radio",
+      text: "Espera sua vez em jogos ou atividades recreativas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_2",
+      type: "radio",
+      text: "Segue regras combinadas em jogos ou momentos de diversão.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_3",
+      type: "radio",
+      text: "Escolhe conteúdos de mídia ou internet ligados a seus interesses pessoais.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_4",
+      type: "radio",
+      text: "Usa música, vídeos ou outras atividades para relaxar e se entreter.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_5",
+      type: "radio",
+      text: "Participa de brincadeiras, jogos ou atividades prazerosas com outras pessoas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_6",
+      type: "radio",
+      text: "Convida outras pessoas para acompanhá-lo em atividades de lazer.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_7",
+      type: "radio",
+      text: "Mantém variedade de interesses recreativos em vez de ficar restrito a uma única opção.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_8",
+      type: "radio",
+      text: "Participa de programas de lazer fora de casa com companhia adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_9",
+      type: "radio",
+      text: "Vai à casa de outras pessoas para atividades sociais ou recreativas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_10",
+      type: "radio",
+      text: "Comunica quando precisa de tempo sozinho para descansar ou se reorganizar.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_11",
+      type: "radio",
+      text: "Consegue se envolver sozinho em atividades recreativas de forma adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_12",
+      type: "radio",
+      text: "Sugere atividades ou conteúdos que também agradam pessoas próximas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_13",
+      type: "radio",
+      text: "Planeja com antecedência o que fará em períodos livres curtos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_14",
+      type: "radio",
+      text: "Organiza previamente opções de lazer para fins de semana, feriados ou férias.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_15",
+      type: "radio",
+      text: "Experimenta novas atividades com objetivo de aprender ou ampliar interesses.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_16",
+      type: "radio",
+      text: "Organiza uma atividade recreativa para um pequeno grupo sem depender totalmente de outro adulto.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_17",
+      type: "radio",
+      text: "Recebe ou convida pessoas para participar de momentos de lazer em sua casa.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_18",
+      type: "radio",
+      text: "Providencia combinações básicas para passeios ou deslocamentos recreativos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_19",
+      type: "radio",
+      text: "Reserva ingressos, vagas ou inscrições para eventos com antecedência quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_20",
+      type: "radio",
+      text: "Mantém hobby ou atividade criativa que envolve produzir, montar ou criar algo.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_21",
+      type: "radio",
+      text: "Procura participar de grupos organizados ligados a interesse pessoal.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "LAZ_22",
+      type: "radio",
+      text: "Participa regularmente de esporte, curso ou passatempo estruturado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+    {
+      name: "CPE_1",
+      type: "radio",
+      text: "Coloca os sapatos corretamente em cada pé quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_2",
+      type: "radio",
+      text: "Abotoa ou fecha a própria roupa de maneira adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_3",
+      type: "radio",
+      text: "Usa talheres básicos de forma funcional durante as refeições.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_4",
+      type: "radio",
+      text: "Usa o banheiro em casa sem necessidade de ajuda.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_5",
+      type: "radio",
+      text: "Usa banheiro público com privacidade e cuidado adequados.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_6",
+      type: "radio",
+      text: "Ajusta a roupa antes de sair do banheiro ou de circular em público.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_7",
+      type: "radio",
+      text: "Veste-se sozinho de forma funcional.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_8",
+      type: "radio",
+      text: "Lava as mãos adequadamente após situações em que isso é esperado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_9",
+      type: "radio",
+      text: "Usa banheiro fora de casa com autonomia suficiente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_10",
+      type: "radio",
+      text: "Cuida da higiene nasal usando lenço ou recurso equivalente quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_11",
+      type: "radio",
+      text: "Ajusta a temperatura da água para banho com segurança.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_12",
+      type: "radio",
+      text: "Amarra ou ajusta o calçado quando isso é necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_13",
+      type: "radio",
+      text: "Escolhe roupas compatíveis com clima quente, frio ou chuva.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_14",
+      type: "radio",
+      text: "Escova os dentes antes de compromissos importantes ou na rotina esperada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_15",
+      type: "radio",
+      text: "Cuida das unhas com regularidade adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_16",
+      type: "radio",
+      text: "Escolhe roupas adequadas para situações informais e formais.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_17",
+      type: "radio",
+      text: "Mantém banho ou higiene corporal com frequência adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_18",
+      type: "radio",
+      text: "Mantém cabelo, barba ou aparência pessoal minimamente organizados ao longo do dia.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_19",
+      type: "radio",
+      text: "Corta alimentos em partes menores quando isso é necessário para comer.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_20",
+      type: "radio",
+      text: "Aceita variedade razoável de alimentos sem depender sempre das mesmas opções.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_21",
+      type: "radio",
+      text: "Levanta-se no horário necessário usando recursos próprios.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_22",
+      type: "radio",
+      text: "Alterna roupas e combinações em vez de repetir quase sempre as mesmas peças.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_23",
+      type: "radio",
+      text: "Cuida de cortar o cabelo ou buscar esse cuidado com regularidade adequada.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_24",
+      type: "radio",
+      text: "Deixa pia, bancada ou espaço de higiene organizados após usar.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_25",
+      type: "radio",
+      text: "Evita excesso frequente de alimentos ou bebidas claramente prejudiciais à saúde.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "CPE_26",
+      type: "radio",
+      text: "Mantém prática mínima de atividade física ou movimento corporal ao longo da semana.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+    {
+      name: "AUT_1",
+      type: "radio",
+      text: "Inicia tarefa doméstica, acadêmica ou prática sem precisar ser lembrado o tempo todo.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_2",
+      type: "radio",
+      text: "Trabalha com independência e pede ajuda apenas quando realmente necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_3",
+      type: "radio",
+      text: "Comunica ausência ou atraso a trabalho, curso ou compromisso por iniciativa própria.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_4",
+      type: "radio",
+      text: "Evita situações previsivelmente problemáticas em casa, na rua ou na convivência social.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_5",
+      type: "radio",
+      text: "Resiste à pressão de outras pessoas para se colocar em risco.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_6",
+      type: "radio",
+      text: "Interrompe atividade prazerosa quando chega a hora combinada de parar.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_7",
+      type: "radio",
+      text: "Permanece quieto ou aguardando quando a situação exige contenção.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_8",
+      type: "radio",
+      text: "Tolera frustração quando um plano agradável é cancelado ou adiado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_9",
+      type: "radio",
+      text: "Controla a irritação quando alguém não segue regras combinadas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_10",
+      type: "radio",
+      text: "Conclui tarefas domésticas rotineiras em prazo razoável.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_11",
+      type: "radio",
+      text: "Retorna no horário quando recebe um limite de tempo claro.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_12",
+      type: "radio",
+      text: "Guarda dinheiro para objetivo específico quando isso faz sentido.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_13",
+      type: "radio",
+      text: "Recusa participar de condutas inadequadas mesmo quando incentivado por outros.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_14",
+      type: "radio",
+      text: "Costuma chegar aos lugares dentro do horário esperado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_15",
+      type: "radio",
+      text: "Mantém esforço em tarefa difícil sem desistir rapidamente e sem precisar de repetidos lembretes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_16",
+      type: "radio",
+      text: "Controla reações impulsivas em desentendimentos com amigos ou conhecidos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_17",
+      type: "radio",
+      text: "Evita comportamentos que possam gerar constrangimento importante para si ou para a família.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_18",
+      type: "radio",
+      text: "Informa a pessoas de referência para onde vai e quando pretende voltar.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_19",
+      type: "radio",
+      text: "Consegue regular emoções quando algo não sai como planejou.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_20",
+      type: "radio",
+      text: "Planeja projetos domésticos ou pessoais de maneira lógica.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_21",
+      type: "radio",
+      text: "Toma decisões importantes depois de pensar nas consequências.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_22",
+      type: "radio",
+      text: "Avisa quando vai se atrasar para chegar em casa, em encontro social ou em compromisso.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_23",
+      type: "radio",
+      text: "Estima e organiza o tempo necessário para concluir tarefas maiores.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_24",
+      type: "radio",
+      text: "Controla o tempo dedicado a telas, jogos ou atividades de lazer quando isso é necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "AUT_25",
+      type: "radio",
+      text: "Finaliza projetos pessoais ou domésticos de maior porte dentro do tempo esperado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+    {
+      name: "HSO_1",
+      type: "radio",
+      text: "Agradece quando recebe ajuda, presente ou gentileza.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_2",
+      type: "radio",
+      text: "Mantém pelo menos uma amizade ou vínculo social significativo.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_3",
+      type: "radio",
+      text: "Respeita espaço pessoal adequado durante conversas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_4",
+      type: "radio",
+      text: "Compreende ou responde de forma apropriada a humor e brincadeiras simples.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_5",
+      type: "radio",
+      text: "Abre passagem ou ajusta sua posição para não atrapalhar a circulação de outras pessoas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_6",
+      type: "radio",
+      text: "Parabeniza outras pessoas por conquistas ou acontecimentos positivos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_7",
+      type: "radio",
+      text: "Respeita figuras de autoridade seguindo orientações pertinentes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_8",
+      type: "radio",
+      text: "Demonstra empatia quando percebe tristeza, medo ou sofrimento em outra pessoa.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_9",
+      type: "radio",
+      text: "Escuta amigos ou familiares quando eles precisam conversar.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_10",
+      type: "radio",
+      text: "Reconhece quando alguém está fazendo pedido excessivo, injusto ou inadequado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_11",
+      type: "radio",
+      text: "Faz exigências razoáveis dentro das amizades, sem controle excessivo ou ciúme intenso.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_12",
+      type: "radio",
+      text: "Mantém vínculos estáveis com grupo de amigos ao longo do tempo.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_13",
+      type: "radio",
+      text: "Usa expressões de cortesia, como pedir algo com educação.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_14",
+      type: "radio",
+      text: "Conserva convivência razoável com familiares ou pessoas próximas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_15",
+      type: "radio",
+      text: "Afasta-se de amizades ou contextos sociais claramente nocivos.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_16",
+      type: "radio",
+      text: "Recebe convidados oferecendo atenção básica, água, comida ou cuidado social adequado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_17",
+      type: "radio",
+      text: "Escolhe amizades com julgamento minimamente adequado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_18",
+      type: "radio",
+      text: "Busca construir amizades com pessoas de faixa etária ou interesse compatíveis.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_19",
+      type: "radio",
+      text: "Percebe em outros sinais básicos de alegria, tristeza, medo ou raiva.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_20",
+      type: "radio",
+      text: "Evita comentários ou ações que humilhem, exponham ou machuquem outras pessoas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_21",
+      type: "radio",
+      text: "Lembra de demonstrar carinho ou consideração em datas importantes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_22",
+      type: "radio",
+      text: "Procura agradar outras pessoas por meio de gestos positivos e apropriados.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_23",
+      type: "radio",
+      text: "Escolhe locais adequados para encontros ou atividades sociais.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_24",
+      type: "radio",
+      text: "Consegue nomear para os outros como está se sentindo emocionalmente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "HSO_25",
+      type: "radio",
+      text: "Demonstra reconhecimento depois de receber presente, ajuda ou apoio importante.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+
+    {
+      name: "TRA_1",
+      type: "radio",
+      text: "Age com segurança no ambiente de trabalho para evitar acidentes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_2",
+      type: "radio",
+      text: "Cuida corretamente de materiais, ferramentas e equipamentos do trabalho.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_3",
+      type: "radio",
+      text: "Segue a rotina diária de trabalho sem depender de lembretes frequentes do supervisor.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_4",
+      type: "radio",
+      text: "Retoma o trabalho adequadamente após pausa, intervalo ou refeição.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_5",
+      type: "radio",
+      text: "Executa tarefas laborais com atenção e cuidado suficientes.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_6",
+      type: "radio",
+      text: "Segue orientações do supervisor ao realizar tarefas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_7",
+      type: "radio",
+      text: "Recusa participar de condutas inseguras ou inadequadas no trabalho, mesmo com influência de colegas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_8",
+      type: "radio",
+      text: "Organiza e limpa seu espaço de trabalho ao concluir as atividades.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_9",
+      type: "radio",
+      text: "Coopera com colegas e consegue produzir em equipe.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_10",
+      type: "radio",
+      text: "Conclui tarefas dentro do prazo esperado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_11",
+      type: "radio",
+      text: "Trabalha sem distrair excessivamente ou atrapalhar os outros.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_12",
+      type: "radio",
+      text: "Pede esclarecimentos antes de iniciar tarefa quando não entendeu bem a demanda.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_13",
+      type: "radio",
+      text: "Procura oportunidades de trabalho por iniciativa própria quando necessário.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_14",
+      type: "radio",
+      text: "Prioriza tarefas de modo que o mais importante seja feito primeiro.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_15",
+      type: "radio",
+      text: "Mantém ritmo de trabalho adequado sem fazer tudo de modo precipitado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_16",
+      type: "radio",
+      text: "Revisa o próprio trabalho para perceber erros ou pontos de melhoria.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_17",
+      type: "radio",
+      text: "Continua produzindo com eficiência mesmo diante de ruídos ou distrações moderadas.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_18",
+      type: "radio",
+      text: "Aceita tarefas adicionais de forma colaborativa quando isso é apropriado.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_19",
+      type: "radio",
+      text: "Procura supervisor ou responsável quando surgem problemas que não consegue resolver sozinho.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_20",
+      type: "radio",
+      text: "Demonstra postura geralmente positiva em relação ao próprio trabalho.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_21",
+      type: "radio",
+      text: "Consegue manter vínculo de trabalho por período prolongado quando tem oportunidade.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_22",
+      type: "radio",
+      text: "Confere pagamento, salário ou repasse para verificar se está correto.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_23",
+      type: "radio",
+      text: "Consegue sugerir melhorias práticas para tornar o trabalho mais seguro ou eficiente.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    },
+    {
+      name: "TRA_24",
+      type: "radio",
+      text: "Orienta ou acompanha outras pessoas em tarefa laboral quando isso faz parte do contexto.",
+      options: FREQ5,
+      scale: "FREQ5",
+      required: true
+    }
+  ];
+
+const INDICATORS_CONFIG = {
+
+  Comunicacao: {
+    label: "Comunicação",
+    questions: ["COM_1", "COM_2", "COM_3", "COM_4", "COM_5", "COM_6", "COM_7", "COM_8", "COM_9", "COM_10", "COM_11", "COM_12", "COM_13", "COM_14", "COM_15", "COM_16", "COM_17", "COM_18", "COM_19", "COM_20", "COM_21", "COM_22", "COM_23", "COM_24", "COM_25"
+],
+    },
+
+    Comunidade: {
+        label: "Comunidade",
+         questions: ["UCO_1", "UCO_2", "UCO_3", "UCO_4", "UCO_5", "UCO_6", "UCO_7", "UCO_8", "UCO_9", "UCO_10", "UCO_11", "UCO_12", "UCO_13", "UCO_14", "UCO_15", "UCO_16", "UCO_17", "UCO_18", "UCO_19", "UCO_20", "UCO_21", "UCO_22", "UCO_23", "UCO_24"
+],
+
+  },
+
+  Academico_funcional: {
+        label: "Acadêmico Funcional",
+        questions: ["FAC_1", "FAC_2", "FAC_3", "FAC_4", "FAC_5", "FAC_6", "FAC_7", "FAC_8", "FAC_9", "FAC_10", "FAC_11", "FAC_12", "FAC_13", "FAC_14", "FAC_15", "FAC_16", "FAC_17", "FAC_18", "FAC_19", "FAC_20", "FAC_21", "FAC_22", "FAC_23", "FAC_24"
+],
+
+  },
+
+  Vida_domiciliar: {
+        label: "Vida Dommiciliar",
+        questions: ["VCA_1", "VCA_2", "VCA_3", "VCA_4", "VCA_5", "VCA_6", "VCA_7", "VCA_8", "VCA_9", "VCA_10", "VCA_11", "VCA_12", "VCA_13", "VCA_14", "VCA_15", "VCA_16", "VCA_17", "VCA_18", "VCA_19", "VCA_20", "VCA_21", "VCA_22", "VCA_23", "VCA_24"
+],
+
+  },
+
+  Saude_e_seguranca: {
+        label: "Saúde e Segurança",
+        questions: ["SSE_1", "SSE_2", "SSE_3", "SSE_4", "SSE_5", "SSE_6", "SSE_7", "SSE_8", "SSE_9", "SSE_10", "SSE_11", "SSE_12", "SSE_13", "SSE_14", "SSE_15", "SSE_16", "SSE_17", "SSE_18", "SSE_19", "SSE_20"
+],
+
+  },
+
+  Lazer: {
+        label: "Lazer",
+        questions: ["LAZ_1", "LAZ_2", "LAZ_3", "LAZ_4", "LAZ_5", "LAZ_6", "LAZ_7", "LAZ_8", "LAZ_9", "LAZ_10", "LAZ_11", "LAZ_12", "LAZ_13", "LAZ_14", "LAZ_15", "LAZ_16", "LAZ_17", "LAZ_18", "LAZ_19", "LAZ_20", "LAZ_21", "LAZ_22"
+],
+},
+
+Autocuidado: {
+        label: "Autocuidado",
+        questions: ["CPE_1", "CPE_2", "CPE_3", "CPE_4", "CPE_5", "CPE_6", "CPE_7", "CPE_8", "CPE_9", "CPE_10", "CPE_11", "CPE_12", "CPE_13", "CPE_14", "CPE_15", "CPE_16", "CPE_17", "CPE_18", "CPE_19", "CPE_20", "CPE_21", "CPE_22", "CPE_23", "CPE_24", "CPE_25", "CPE_26"
+],
+},
+
+Autodirecao: {
+        label: "Autodireçao",
+        questions: ["AUT_1", "AUT_2", "AUT_3", "AUT_4", "AUT_5", "AUT_6", "AUT_7", "AUT_8", "AUT_9", "AUT_10", "AUT_11", "AUT_12", "AUT_13", "AUT_14", "AUT_15", "AUT_16", "AUT_17", "AUT_18", "AUT_19", "AUT_20", "AUT_21", "AUT_22", "AUT_23", "AUT_24", "AUT_25"
+],
+},
+
+Social: {
+        label: "Social",
+        questions: ["HSO_1", "HSO_2", "HSO_3", "HSO_4", "HSO_5", "HSO_6", "HSO_7", "HSO_8", "HSO_9", "HSO_10", "HSO_11", "HSO_12", "HSO_13", "HSO_14", "HSO_15", "HSO_16", "HSO_17", "HSO_18", "HSO_19", "HSO_20", "HSO_21", "HSO_22", "HSO_23", "HSO_24", "HSO_25"
+],
+},
+
+Trabalho: {
+        label: "Trabalho",
+        questions: ["TRA_1", "TRA_2", "TRA_3", "TRA_4", "TRA_5", "TRA_6", "TRA_7", "TRA_8", "TRA_9", "TRA_10", "TRA_11", "TRA_12", "TRA_13", "TRA_14", "TRA_15", "TRA_16", "TRA_17", "TRA_18", "TRA_19", "TRA_20", "TRA_21", "TRA_22", "TRA_23", "TRA_24"
+],
+}
+
+};
+
+    /**************************************************************
+     * HELPERS
+     **************************************************************/
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(text, type = "loading") {
+      const el = $("statusBox");
+      el.textContent = text;
+      el.className = `status ${type}`;
+    }
+
+    function normalizeCPF(cpf) {
+      return String(cpf || "").replace(/\D/g, "");
+    }
+
+    function getCpfFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+   
+      let cpf = params.get("cpf");
+      if (cpf) return normalizeCPF(cpf);
+
+      const raw = window.location.search.replace("?", "").trim();
+      if (/^\d{11}$/.test(raw)) return raw;
+
+      return "";
+    }
+
+    function getTestCodeFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("code") || TEST_CODE_FIXO;
+    }
+
+    function isObject(v) {
+      return v && typeof v === "object" && !Array.isArray(v);
+    }
+
+    /**
+     * Verifica se o "code" existe dentro do JSONB (array, objeto, objeto aninhado)
+     * Isso deixa o código flexível para diferentes formatos de JSONB.
+     */
+    function containsTestCode(jsonb, testCode) {
+      if (!jsonb) return false;
+
+      // string simples
+      if (typeof jsonb === "string") {
+        return jsonb === testCode;
+      }
+
+      // array
+      if (Array.isArray(jsonb)) {
+        return jsonb.some(item => {
+          if (typeof item === "string") return item === testCode;
+          if (isObject(item)) {
+            return item.code === testCode || item.test_code === testCode || item.id === testCode || containsTestCode(item, testCode);
+          }
+          return false;
+        });
+      }
+
+      // objeto
+      if (isObject(jsonb)) {
+        // Caso 1: chave do objeto é o próprio código
+        if (Object.prototype.hasOwnProperty.call(jsonb, testCode)) {
+          const value = jsonb[testCode];
+
+          // Se a chave existe e é true / objeto / string, tratamos como "existe"
+          // (depois as funções específicas interpretam o status)
+          if (value !== false && value !== null && value !== undefined) return true;
+
+          // se existir mas estiver false, ainda pode ser "não liberado/feito"
+          return false;
+        }
+
+        // Caso 2: objeto com campo code
+        if (jsonb.code === testCode || jsonb.test_code === testCode || jsonb.id === testCode) {
+          return true;
+        }
+
+        // Caso 3: busca recursiva
+        return Object.values(jsonb).some(v => containsTestCode(v, testCode));
+      }
+
+      return false;
+    }
+
+    /**
+     * Interpreta "tests_liberados"
+     * Aceita formatos como:
+     * - ["teste_a", "teste_b"]
+     * - [{"code":"teste_a"}]
+     * - {"teste_a": true, "teste_b": false}
+     * - {"lista":[...]} (aninhado)
+     */
+    function isTestLiberado(testsLiberados, testCode) {
+      if (!containsTestCode(testsLiberados, testCode)) return false;
+
+      if (isObject(testsLiberados) && Object.prototype.hasOwnProperty.call(testsLiberados, testCode)) {
+        const v = testsLiberados[testCode];
+        if (typeof v === "boolean") return v;
+        if (isObject(v) && "liberado" in v) return Boolean(v.liberado);
+        if (typeof v === "string") return !["false", "0", "nao", "não"].includes(v.toLowerCase());
+        return Boolean(v);
+      }
+
+      // Se está em array/string/objeto sem flag explícita, consideramos liberado
+      return true;
+    }
+
+    /**
+     * Interpreta "tests_feitos"
+     * Aceita formatos como:
+     * - ["teste_a", "teste_b"]
+     * - [{"code":"teste_a"}]
+     * - {"teste_a": true}
+     * - {"teste_a": {"feito": true}}
+     */
+    function isTestFeito(testsFeitos, testCode) {
+      if (!containsTestCode(testsFeitos, testCode)) return false;
+
+      if (isObject(testsFeitos) && Object.prototype.hasOwnProperty.call(testsFeitos, testCode)) {
+        const v = testsFeitos[testCode];
+        if (typeof v === "boolean") return v;
+        if (isObject(v) && "feito" in v) return Boolean(v.feito);
+        if (typeof v === "string") return !["false", "0", "nao", "não"].includes(v.toLowerCase());
+        return Boolean(v);
+      }
+
+      // Se apareceu em array, já consideramos que foi feito
+      return true;
+    }
+
+    function redirectToAreaPaciente(cpf) {
+      window.location.href = `${AREA_PACIENTE_URL}?${cpf}`;
+    }
+
+    function normalizeTestsFeitosForSave(current) {
+  const out = {};
+
+  if (!current) return out;
+
+  // string simples
+  if (typeof current === "string") {
+    out[current] = { feito: true };
+    return out;
+  }
+
+  // array
+  if (Array.isArray(current)) {
+    current.forEach(item => {
+      if (typeof item === "string") {
+        out[item] = { feito: true };
+      } else if (isObject(item)) {
+        const code = item.code || item.test_code || item.id;
+        if (code) {
+          out[code] = {
+            ...item,
+            feito: ("feito" in item) ? Boolean(item.feito) : true
+          };
+        }
+      }
+    });
+    return out;
+  }
+
+  // objeto
+  if (isObject(current)) {
+    Object.entries(current).forEach(([key, value]) => {
+      if (typeof value === "boolean") {
+        out[key] = { feito: value };
+      } else if (typeof value === "string") {
+        out[key] = { feito: !["false", "0", "nao", "não"].includes(value.toLowerCase()) };
+      } else if (isObject(value)) {
+        out[key] = { ...value };
+      } else {
+        out[key] = { feito: Boolean(value) };
+      }
+    });
+  }
+
+  return out;
+}
+
+function buildUpdatedTestsFeitos(currentTestsFeitos, testCode, submittedAtIso) {
+  const next = normalizeTestsFeitosForSave(currentTestsFeitos);
+
+  next[testCode] = {
+    ...(isObject(next[testCode]) ? next[testCode] : {}),
+    feito: true,
+    submitted_at: submittedAtIso
+  };
+
+  return next;
+}
+
+function interpretByCutoffs(score, cutoffs) {
+  if (!Number.isFinite(score) || !Array.isArray(cutoffs)) return null;
+
+  for (const rule of cutoffs) {
+    const min = (rule.min ?? -Infinity);
+    const max = (rule.max ?? Infinity);
+    if (score >= min && score <= max) return rule;
+  }
+  return null;
+}
+
+    /**************************************************************
+     * VALIDAÇÃO PRINCIPAL
+     **************************************************************/
+    async function validarAcessoAoTeste() {
+      const cpf = getCpfFromUrl();
+      const testCode = getTestCodeFromUrl();
+
+      if (!cpf || cpf.length !== 11) {
+        setStatus("CPF inválido ou ausente na URL.", "err");
+        return;
+      }
+
+      if (!testCode) {
+        setStatus("Código do teste não informado.", "err");
+        return;
+      }
+
+      // Meta info visual (só pra debug/controle)
+      $("metaInfo").classList.remove("hidden");
+      $("metaInfo").innerHTML = `
+        <span class="pill">CPF: ${cpf}</span>
+        <span class="pill">Teste: ${testCode}</span>
+      `;
+
+      setStatus("Consultando liberação do teste...", "loading");
+
+      const { data, error } = await supabaseClient
+        .from("patients")
+        .select("cpf, tests_liberados, tests_feitos")
+        .eq("cpf", cpf)
+        .maybeSingle();
+
+      if (error) {
+        console.error(error);
+        setStatus("Erro ao consultar a base de dados.", "err");
+        return;
+      }
+
+      if (!data) {
+        setStatus("CPF não encontrado.", "err");
+        return;
+      }
+
+      const liberado = isTestLiberado(data.tests_liberados, testCode);
+
+      if (!liberado) {
+        setStatus("Teste não liberado.", "warn");
+        return;
+      }
+
+      const feito = isTestFeito(data.tests_feitos, testCode);
+
+      if (feito) {
+        setStatus("Teste já realizado. Redirecionando para a área do paciente...", "ok");
+        setTimeout(() => redirectToAreaPaciente(cpf), 700);
+        return;
+      }
+
+      // Se chegou aqui, pode abrir o formulário
+      setStatus("Teste liberado. Formulário disponível.", "ok");
+      $("formWrap").classList.remove("hidden");
+    }
+
+
+/**************************************************************
+ * FORMULÁRIO DINÂMICO
+ **************************************************************/
+function slugify(str = "") {
+  return String(str)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+function escapeHtml(text = "") {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function normalizeOption(option) {
+  if (typeof option === "string") {
+    return { value: option, label: option };
+  }
+  if (option && typeof option === "object") {
+    return {
+      value: option.value ?? option.label ?? "",
+      label: option.label ?? option.value ?? ""
+    };
+  }
+  return { value: "", label: "" };
+}
+
+function renderDynamicForm(questions = []) {
+  const form = $("testForm");
+  form.innerHTML = "";
+  form.noValidate = true;
+
+  questions.forEach((q, index) => {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const fieldName = getFieldName(q, index);
+    row.dataset.field = fieldName; 
+    const fieldId = `field_${fieldName}_${index}`;
+
+    const label = document.createElement("label");
+    label.className = "field-label";
+    label.setAttribute("for", fieldId);
+    label.textContent = q.text || `Pergunta ${index + 1}`;
+    row.appendChild(label);
+
+    const type = (q.type || "text").toLowerCase();
+
+    // INPUTS SIMPLES
+    if (["text", "email", "number", "date", "tel", "password"].includes(type)) {
+      const input = document.createElement("input");
+      input.type = type;
+      input.id = fieldId;
+      input.name = fieldName;
+      input.placeholder = q.placeholder || "";
+      input.required = !!q.required;
+      if (q.min !== undefined) input.min = q.min;
+      if (q.max !== undefined) input.max = q.max;
+      if (q.step !== undefined) input.step = q.step;
+      row.appendChild(input);
+      input.className = "field-control";
+      
+    }
+
+    // TEXTAREA
+    else if (type === "textarea") {
+      const textarea = document.createElement("textarea");
+      textarea.id = fieldId;
+      textarea.name = fieldName;
+      textarea.placeholder = q.placeholder || "";
+      textarea.required = !!q.required;
+      row.appendChild(textarea);
+      textarea.className = "field-control";
+    }
+
+    // SELECT
+    else if (type === "select") {
+      const select = document.createElement("select");
+      select.id = fieldId;
+      select.name = fieldName;
+      select.required = !!q.required;
+
+        select.className = "field-control";
+
+      (q.options || []).forEach(optRaw => {
+        const opt = normalizeOption(optRaw);
+        const optionEl = document.createElement("option");
+        optionEl.value = opt.value;
+        optionEl.textContent = opt.label;
+        select.appendChild(optionEl);
+      });
+
+      row.appendChild(select);
+    }
+
+    // RADIO
+    else if (type === "radio") {
+      const group = document.createElement("div");
+        group.className = "choice-group";
+      (q.options || []).forEach((optRaw, optIndex) => {
+        const opt = normalizeOption(optRaw);
+        const optionId = `${fieldId}_radio_${optIndex}`;
+
+        const wrap = document.createElement("label");
+        wrap.setAttribute("for", optionId);
+        wrap.className = "choice-item";
+        
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.id = optionId;
+        input.name = fieldName;
+        input.value = opt.value;
+        input.required = !!q.required && optIndex === 0;
+
+        const span = document.createElement("span");
+        span.className = "choice-text";
+        span.textContent = opt.label;
+
+        wrap.appendChild(input);
+        wrap.appendChild(span);
+        group.appendChild(wrap);
+      });
+
+      row.appendChild(group);
+    }
+
+    // CHECKBOX (duas formas)
+    // - sem options: checkbox único (boolean)
+    // - com options: grupo de checkbox (múltipla escolha)
+    else if (type === "checkbox") {
+      if (Array.isArray(q.options) && q.options.length > 0) {
+        const group = document.createElement("div");
+        group.className = "choice-group";
+       
+
+        (q.options || []).forEach((optRaw, optIndex) => {
+          const opt = normalizeOption(optRaw);
+          const optionId = `${fieldId}_check_${optIndex}`;
+
+          const wrap = document.createElement("label");
+          wrap.setAttribute("for", optionId);
+          wrap.className = "choice-item";
+     
+
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.id = optionId;
+          input.name = fieldName; // mesmo name = vira array no helper
+          input.value = opt.value;
+
+          const span = document.createElement("span");
+          span.className = "choice-text";
+          span.textContent = opt.label;
+
+          wrap.appendChild(input);
+          wrap.appendChild(span);
+          group.appendChild(wrap);
+        });
+
+        row.appendChild(group);
+      } else {
+        const wrap = document.createElement("label");
+        wrap.setAttribute("for", fieldId);
+        wrap.className = "choice-item";
+
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.id = fieldId;
+        input.name = fieldName;
+        input.value = "true";
+
+       const span = document.createElement("span");
+        span.className = "choice-text";
+        span.textContent = q.checkboxText || "Marcar";
+
+        wrap.appendChild(input);
+        wrap.appendChild(span);
+        row.appendChild(wrap);
+      }
+    }
+
+    // FALLBACK
+    else {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.id = fieldId;
+      input.name = fieldName;
+      input.placeholder = q.placeholder || "";
+      input.required = !!q.required;
+      row.appendChild(input);
+      input.className = "field-control";
+    }
+
+    form.appendChild(row);
+  });
+
+
+  // botão enviar (mantém seu id)
+  const submitBtn = document.createElement("button");
+  submitBtn.type = "submit";
+  submitBtn.id = "submitBtn";
+  submitBtn.textContent = "Enviar";
+  form.appendChild(submitBtn);
+}
+
+function getFieldName(q, index) {
+  return q.name || `q_${index + 1}_${slugify(q.text || q.type || "campo")}`;
+}
+
+function getOptionLabelFromQuestion(q, value) {
+  if (Array.isArray(value)) {
+    return value.map(v => getOptionLabelFromQuestion(q, v));
+  }
+
+  const options = Array.isArray(q.options) ? q.options.map(normalizeOption) : [];
+  const found = options.find(opt => String(opt.value) === String(value));
+
+  return found ? found.label : value;
+}
+
+function buildResultsPerguntasRespostas(questions, answersObj) {
+  const respostas = [];
+
+  questions.forEach((q, index) => {
+    const fieldName = getFieldName(q, index);
+
+    // salva só o que foi respondido
+    if (!Object.prototype.hasOwnProperty.call(answersObj, fieldName)) return;
+
+    const rawValue = answersObj[fieldName];
+    const respostaFormatada = getOptionLabelFromQuestion(q, rawValue);
+
+    respostas.push({
+      pergunta: q.text || `Pergunta ${index + 1}`,
+      resposta: respostaFormatada
+    });
+  });
+
+  return respostas;
+}
+// === POLYFILL CSS.escape (salva em alguns mobiles/webviews) ===
+(function () {
+  if (!window.CSS) window.CSS = {};
+  if (typeof window.CSS.escape !== "function") {
+    window.CSS.escape = function (value) {
+      return String(value).replace(/[^a-zA-Z0-9_\-]/g, function (ch) {
+        return "\\" + ch;
+      });
+    };
+  }
+})();
+
+
+function formDataToObject(formEl) {
+  const fd = new FormData(formEl);
+  const result = {};
+
+  for (const [key, value] of fd.entries()) {
+    if (Object.prototype.hasOwnProperty.call(result, key)) {
+      if (!Array.isArray(result[key])) {
+        result[key] = [result[key]];
+      }
+      result[key].push(value);
+    } else {
+      result[key] = value;
+    }
+  }
+
+  // Checkboxes boolean (sem options) não aparecem se desmarcados.
+  // Então vamos completar com false.
+  const checkboxes = formEl.querySelectorAll('input[type="checkbox"]');
+  const checkboxNames = new Set([...checkboxes].map(c => c.name));
+
+  checkboxNames.forEach(name => {
+    const group = [...formEl.querySelectorAll(`input[type="checkbox"][name="${CSS.escape(name)}"]`)];
+    if (group.length === 1) {
+      // checkbox único -> boolean
+      result[name] = group[0].checked;
+    } else {
+      // grupo -> array (se nenhum marcado, array vazio)
+      if (!Object.prototype.hasOwnProperty.call(result, name)) {
+        result[name] = [];
+      } else if (!Array.isArray(result[name])) {
+        result[name] = [result[name]];
+      }
+    }
+  });
+
+  return result;
+}
+
+
+/**************************************************************
+ * CÁLCULO DE PONTUAÇÃO
+ **************************************************************/
+function getQuestionByFieldName(questions, fieldName) {
+  for (let i = 0; i < questions.length; i++) {
+    const qName = getFieldName(questions[i], i);
+    if (qName === fieldName) return { question: questions[i], index: i };
+  }
+  return null;
+}
+
+function getFieldNameByQuestionRef(questions, ref) {
+  // ref pode ser nome ("tea_reciprocidade") ou número da posição (1-based)
+  if (typeof ref === "string") return ref;
+  if (typeof ref === "number") {
+    const idx = ref - 1;
+    if (idx >= 0 && idx < questions.length) {
+      return getFieldName(questions[idx], idx);
+    }
+  }
+  return null;
+}
+
+function getMaxScaleScore(scaleName) {
+  const map = SCALE_SCORE_MAPS[scaleName] || {};
+  const nums = Object.values(map).filter(v => Number.isFinite(v));
+  return nums.length ? Math.max(...nums) : 0;
+}
+
+function scoreSingleAnswer(question, rawValue) {
+  if (!question || !question.scale) return null;
+
+  const scoreMap = SCALE_SCORE_MAPS[question.scale];
+  if (!scoreMap) return null;
+
+  // checkbox múltiplo / arrays não entram aqui (a menos que você queira tratar separado)
+  if (Array.isArray(rawValue)) return null;
+
+  const baseScore = scoreMap[rawValue];
+
+  // resposta não pontuável ("Não sei", "Não se aplica", etc.)
+  if (baseScore === null || baseScore === undefined) {
+    return {
+      rawValue,
+      baseScore: null,
+      score: null,
+      reverse: !!question.reverse,
+      ignored: true,
+      reason: "Resposta sem pontuação"
+    };
+  }
+
+  const maxScore = getMaxScaleScore(question.scale);
+  const finalScore = question.reverse ? (maxScore - baseScore) : baseScore;
+
+  return {
+    rawValue,
+    baseScore,
+    score: finalScore,
+    reverse: !!question.reverse,
+    ignored: false,
+    maxScore,
+    scale: question.scale
+  };
+}
+
+function calculateQuestionScores(questions, answersObj) {
+  const perQuestion = {};
+  const questionsIndex = []; // útil para depuração
+
+  questions.forEach((q, index) => {
+    const fieldName = getFieldName(q, index);
+    const hasAnswer = Object.prototype.hasOwnProperty.call(answersObj, fieldName);
+
+    if (!hasAnswer) return;
+
+    const rawValue = answersObj[fieldName];
+    const scored = scoreSingleAnswer(q, rawValue);
+
+    perQuestion[fieldName] = {
+      index: index + 1,
+      name: fieldName,
+      text: q.text || `Pergunta ${index + 1}`,
+      ...scored
+    };
+
+    questionsIndex.push({
+      n: index + 1,
+      name: fieldName,
+      text: q.text || `Pergunta ${index + 1}`
+    });
+  });
+
+  return { perQuestion, questionsIndex };
+}
+
+function calculateIndicators(questions, perQuestionScores, indicatorsConfig) {
+  const indicators = {};
+
+  Object.entries(indicatorsConfig || {}).forEach(([indicatorKey, cfg]) => {
+    const refs = Array.isArray(cfg.questions) ? cfg.questions : [];
+    const fieldNames = refs
+      .map(ref => getFieldNameByQuestionRef(questions, ref))
+      .filter(Boolean);
+
+    let sum = 0;
+    let maxPossible = 0;
+    let answeredCount = 0;
+    let ignoredCount = 0;
+
+    const items = [];
+
+    fieldNames.forEach(fieldName => {
+      const qScore = perQuestionScores[fieldName];
+
+      if (!qScore) {
+        items.push({ fieldName, included: false, reason: "Sem resposta" });
+        return;
+      }
+
+      if (qScore.ignored || qScore.score === null || qScore.score === undefined) {
+        ignoredCount++;
+        items.push({
+          fieldName,
+          included: false,
+          reason: qScore.reason || "Ignorada",
+          rawValue: qScore.rawValue
+        });
+        return;
+      }
+
+      answeredCount++;
+      sum += qScore.score;
+      maxPossible += (qScore.maxScore ?? 0);
+
+      items.push({
+        fieldName,
+        included: true,
+        score: qScore.score,
+        rawValue: qScore.rawValue
+      });
+    });
+
+    indicators[indicatorKey] = {
+      label: cfg.label || indicatorKey,
+      sum,
+      maxPossible,
+      answeredCount,
+      ignoredCount,
+      percent: maxPossible > 0 ? Number(((sum / maxPossible) * 100).toFixed(2)) : null,
+      items
+    };
+  });
+
+  return indicators;
+}
+
+function buildScoringResult(questions, answersObj, indicatorsConfig) {
+  const { perQuestion, questionsIndex } = calculateQuestionScores(questions, answersObj);
+  const indicators = calculateIndicators(questions, perQuestion, indicatorsConfig);
+
+  return {
+    questionsIndex,     // mapa do nº da questão -> name (útil pra auditoria)
+    perQuestion,        // pontuação questão por questão
+    indicators          // somas dos domínios
+  };
+}
+
+function clearInvalidUI(formEl){
+  formEl.querySelectorAll(".row.invalid").forEach(r => r.classList.remove("invalid"));
+  formEl.querySelectorAll('[aria-invalid="true"]').forEach(el => el.removeAttribute("aria-invalid"));
+}
+
+function isRequiredAnswered(q, index, formEl){
+  if (!q?.required) return true;
+
+  const fieldName = getFieldName(q, index);
+  const type = String(q.type || "text").toLowerCase();
+
+  if (type === "radio") {
+    return !!formEl.querySelector(`input[type="radio"][name="${CSS.escape(fieldName)}"]:checked`);
+  }
+
+  if (type === "checkbox") {
+    if (Array.isArray(q.options) && q.options.length > 0) {
+      return formEl.querySelectorAll(`input[type="checkbox"][name="${CSS.escape(fieldName)}"]:checked`).length > 0;
+    }
+    const el = formEl.querySelector(`input[type="checkbox"][name="${CSS.escape(fieldName)}"]`);
+    return !!el && el.checked;
+  }
+
+  const el = formEl.querySelector(`[name="${CSS.escape(fieldName)}"]`);
+  if (!el) return false;
+
+  return String(el.value ?? "").trim() !== "";
+}
+
+function markInvalidRequired(questions, formEl){
+  const invalidRows = [];
+
+  questions.forEach((q, index) => {
+    if (!q.required) return;
+
+    const fieldName = getFieldName(q, index);
+    const ok = isRequiredAnswered(q, index, formEl);
+
+    if (!ok) {
+      const row = formEl.querySelector(`.row[data-field="${CSS.escape(fieldName)}"]`);
+      if (row && !row.classList.contains("invalid")) {
+        row.classList.add("invalid");
+        invalidRows.push(row);
+      }
+
+      // marca aria-invalid (melhora acessibilidade e ajuda alguns mobiles)
+      const type = String(q.type || "text").toLowerCase();
+      if (type === "radio" || type === "checkbox") {
+        formEl.querySelectorAll(`[name="${CSS.escape(fieldName)}"]`).forEach(el => el.setAttribute("aria-invalid","true"));
+      } else {
+        const el = formEl.querySelector(`[name="${CSS.escape(fieldName)}"]`);
+        if (el) el.setAttribute("aria-invalid","true");
+      }
+    }
+  });
+
+  return invalidRows;
+}
+
+function scrollToRow(row){
+  if (!row) return;
+
+  // calcula posição absoluta
+  const y = row.getBoundingClientRect().top + window.pageYOffset - 12;
+
+  // método mais confiável em mobile/webview
+  window.scrollTo({ top: y, left: 0, behavior: "smooth" });
+
+  // fallback "forçado" (caso smooth seja ignorado)
+  setTimeout(() => {
+    document.documentElement.scrollTop = y;
+    document.body.scrollTop = y;
+  }, 80);
+}
+    /**************************************************************
+     * ENVIO DO FORMULÁRIO (EXEMPLO)
+     * Aqui você coloca seu save real.
+     **************************************************************/
+  $("testForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const formEl = e.target;
+
+  // 1) validação antes de “enviar”
+  clearInvalidUI(formEl);
+
+  // (opcional) validações nativas (email, pattern etc.)
+ if (!formEl.checkValidity()) {
+  const isMobile = window.matchMedia("(pointer: coarse)").matches;
+
+  // no desktop pode usar bolha nativa; no mobile isso atrapalha
+  if (!isMobile && typeof formEl.reportValidity === "function") {
+    formEl.reportValidity();
+  }
+
+  const invalidRows = markInvalidRequired(FORM_QUESTIONS, formEl);
+  setStatus("Responda as perguntas obrigatórias destacadas em vermelho.", "warn");
+
+  const targetRow = invalidRows[0] || formEl.querySelector(":invalid")?.closest(".row");
+
+  // dá 1 tick pra aplicar classes antes do scroll (mobile)
+  setTimeout(() => scrollToRow(targetRow), 50);
+  return;
+}
+
+  // valida obrigatórias do seu modelo (especialmente radios)
+  const invalidRows = markInvalidRequired(FORM_QUESTIONS, formEl);
+ if (invalidRows.length) {
+  setStatus("Responda as perguntas obrigatórias destacadas em vermelho.", "warn");
+  setTimeout(() => scrollToRow(invalidRows[0]), 50);
+  return;
+}
+
+  const btn = $("submitBtn");
+  btn.disabled = true;
+  btn.textContent = "Enviando...";
+
+  try {
+    const cpf = getCpfFromUrl();
+    const testCode = getTestCodeFromUrl();
+    const submittedAt = new Date().toISOString();
+
+    // seu helper que preserva checkbox múltiplo
+    const rawPayload = formDataToObject(e.target);
+
+// respostas legíveis (vai para "results")
+const respostasLegiveis = buildResultsPerguntasRespostas(FORM_QUESTIONS, rawPayload);
+
+// cálculo de pontuação
+const scoring = buildScoringResult(FORM_QUESTIONS, rawPayload, INDICATORS_CONFIG);
+
+// results = array puro pergunta/resposta (como você quer)
+const resultsPayload = respostasLegiveis;
+
+// results_meta = SOMENTE soma dos indicadores configurados
+const resultsMetaPayload = [];
+let metaOrder = 1;
+
+Object.entries(INDICATORS_CONFIG).forEach(([key, cfg]) => {
+  const indicator = scoring.indicators[key];
+  if (!indicator) return;
+
+  resultsMetaPayload.push({
+    order: metaOrder++,
+    key,
+    label: cfg.label || key,
+    value: indicator.sum
+  });
+
+  if (Array.isArray(cfg?.cutoffs) && cfg.cutoffs.length) {
+    const rule = interpretByCutoffs(indicator.sum, cfg.cutoffs);
+    if (rule?.text) {
+      resultsMetaPayload.push({
+        order: metaOrder++,
+        key: `${key}_interpretacao`,
+        label: `${cfg.label || key} - interpretação`,
+        value: rule.text
+      });
+    }
+  }
+});
+
+    // 1) Revalida no patients (não confiar só na validação inicial)
+    const { data: patient, error: patientError } = await supabaseClient
+      .from("patients")
+      .select("cpf, tests_liberados, tests_feitos")
+      .eq("cpf", cpf)
+      .maybeSingle();
+
+    if (patientError) {
+      console.error(patientError);
+      throw new Error("Erro ao consultar paciente.");
+    }
+
+    if (!patient) {
+      throw new Error("CPF não encontrado.");
+    }
+
+    const liberado = isTestLiberado(patient.tests_liberados, testCode);
+    if (!liberado) {
+      throw new Error("Teste não liberado.");
+    }
+
+    const jaFeito = isTestFeito(patient.tests_feitos, testCode);
+    if (jaFeito) {
+      // já feito -> volta pra área do paciente
+      redirectToAreaPaciente(cpf);
+      return;
+    }
+
+   const { error: insertError } = await supabaseClient
+  .from("respostas")
+  .insert([
+    {
+      cpf: cpf,
+      code: testCode,
+      submitted_at: submittedAt,
+      results: resultsPayload,          // array puro pergunta/resposta
+      results_meta: resultsMetaPayload  // bruto + pontuação
+    }
+  ]);
+
+   if (insertError) {
+  console.error("ERRO INSERT respostas:", insertError);
+  throw new Error(
+    `Erro ao salvar respostas: ${insertError.message || ""} ${insertError.details || ""} ${insertError.hint || ""}`.trim()
+  );
+}
+
+    // 3) Atualiza tests_feitos no patients (JSONB)
+    const nextTestsFeitos = buildUpdatedTestsFeitos(patient.tests_feitos, testCode, submittedAt);
+
+    const { error: updateError } = await supabaseClient
+      .from("patients")
+      .update({
+        tests_feitos: nextTestsFeitos
+      })
+      .eq("cpf", cpf);
+
+    if (updateError) {
+      console.error(updateError);
+      throw new Error("Resposta salva, mas falhou ao marcar teste como feito.");
+    }
+
+    // 4) Sucesso
+    setStatus("Respostas enviadas com sucesso. Redirecionando...", "ok");
+
+    setTimeout(() => {
+      redirectToAreaPaciente(cpf);
+    }, 700);
+
+  } catch (err) {
+    console.error(err);
+    const msg = err?.message || "Erro ao enviar o formulário.";
+    setStatus(msg, "err");
+    alert(msg);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Enviar";
+  }
+});
+// Monta o formulário dinâmico
+
+function setupLiveInvalidCleanup(questions){
+  const formEl = $("testForm");
+
+  const handler = (e) => {
+    const row = e.target.closest(".row");
+    if (!row) return;
+
+    const fieldName = row.dataset.field;
+    if (!fieldName) return;
+
+    const idx = questions.findIndex((q, i) => getFieldName(q, i) === fieldName);
+    if (idx < 0) return;
+
+    if (isRequiredAnswered(questions[idx], idx, formEl)) {
+      row.classList.remove("invalid");
+      formEl.querySelectorAll(`[name="${CSS.escape(fieldName)}"]`)
+        .forEach(el => el.removeAttribute("aria-invalid"));
+    }
+  };
+
+  formEl.addEventListener("change", handler);
+  formEl.addEventListener("input", handler);
+}
+// Inicia a validação
+renderDynamicForm(FORM_QUESTIONS);
+setupLiveInvalidCleanup(FORM_QUESTIONS);
+validarAcessoAoTeste();
+
+  </script>
+</body>
+</html>
